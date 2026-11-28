@@ -1,39 +1,53 @@
 ## Evolution of the population using genetic algorithm operations
 
+using Statistics
+
+
 # Monitoring of evolution and termination 
-struct GALog
+struct GALog{E}
     generation::Int
     best_fitness::Float64
     worst_fitness::Float64
     average_fitness::Float64
     median_fitness::Float64
-    best::Ent
+    best::E
 end
 
-function terminate(
-    frame::Int=5,
-    delta_fitness::Float64=1e-3,
-    max_generations = 100
+function log_generation(generation, population, fitness)
+
+    best_idx = argmax(fitness)
+
+    return GALog(
+        generation,
+        maximum(fitness),
+        minimum(fitness),
+        mean(fitness),
+        median(fitness),
+        deepcopy(population[best_idx])
+    )
+end
+
+function terminate(;
+    frame::Int = 5,
+    delta_fitness::Float64 = 1e-3,
+    max_generations::Int = 100
 )
     function f(logs)
+        isempty(logs) && return false
         current_generation = logs[end].generation
-
-        # dor not terminate before reaching max generations
-        current_generation < max_generations && return false
-
-        # terminate if max generations reached
+        # Hard stopping limit
         current_generation >= max_generations && return true
-
-        previous_fitness = logs[end-frame-1].best_fitness
+        # Insufficient history
+        length(logs) <= frame && return false
+        previous_fitness = logs[end-frame].best_fitness
         current_fitness = logs[end].best_fitness
-
-        # measure the variation and act accordingly
-        return abs((current_fitness - previous_fitness)/previous_fitness) <= delta_fitness
+        # Improvement over the observation window
+        improvement = current_fitness - previous_fitness
+        return improvement <= delta_fitness
     end
+
     return f
 end
-
-terminate_criteria_100(logs) = logs[end].generation >= 100
 
 # The entry point of the evolution process
 function evolve(
@@ -42,7 +56,7 @@ function evolve(
     gene_size::Int
     ;
     population_size::Int = 100,
-    termination_criteria::Function = terminate_criteria_100,
+    termination_criteria::Function = terminate(),
     compare_fitness::Function = >,
     selection = TournamentSelection(),
     crossover::GACrossover = RandomPointCrossover(),

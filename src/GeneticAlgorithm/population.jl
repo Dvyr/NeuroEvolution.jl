@@ -5,10 +5,12 @@
 Generate a population of entities by repeatedly calling [`generate_ent`] with
 `gene_factory`.
 """
-function generate_population(pop_size::Integer, gene_factory::GenomeFactory)
+function generate_population(pop_size::Integer, gene_factory::GenomeFactory, fitness_f::Function)
     pop_size >= 0 || throw(ArgumentError("pop_size must be non-negative"))
 
-    return [generate_ent(gene_factory) for _ in 1:pop_size]
+    population = [generate_ent(gene_factory) for _ in 1:pop_size]
+    foreach(ent -> compute_fitness!(ent, fitness_f), population)
+    return population
 end
 
 # Parent selection
@@ -29,17 +31,15 @@ end
 """
     select_parent(
         selection::TournamentSelection, 
-        population::AbstractVector{<:Ent}, 
-        fitness::Function, 
-        compare_fitness::Function
+        population::AbstractVector{<:Ent}
 )
 
-TBW
+Attention: Assumed is the the fitness is calculated in the population beforehand.
+'generate_population' and 'new_population' must handle it!
 """
 function select_parent(
     selection::TournamentSelection, 
-    population::AbstractVector{<:Ent}, 
-    fitness::Function
+    population::AbstractVector{<:Ent}
 )
     isempty(population) &&
         throw(ArgumentError("population must not be empty"))
@@ -49,13 +49,13 @@ function select_parent(
     for _ in 1:selection.tournament_size
         candidate = population[rand(1:population_size)]
         if best === nothing ||
-            compute_fitness!(candidate, fitness) > compute_fitness!(best, fitness)
+            candidate.fitness > best.fitness
             best = candidate
         end
     end
     return best
 end
-
+#=
 function build_new_population(
     selection::TournamentSelection,
     current_population::AbstractVector{<:Ent},
@@ -78,47 +78,80 @@ function build_new_population(
         elitism_percent,
     )
 end
+=#
 
-function build_new_population(
-    selection::TournamentSelection,
+# Default comparison function for Ents based on fitness
+compare_ents(fitness_f) = (a, b) -> begin
+    compute_fitness!(a, fitness_f)
+    compute_fitness!(b, fitness_f)
+    a.fitness > b.fitness
+end
+
+"""
+    evolve_population(
     current_population::AbstractVector{<:Ent},
-    fitness::Function,
-    compare_fitness::Function,
+    selection::TournamentSelection,
+    fitness_f::Function,
     crossover::GACrossover,
     mutation::GAMutation,
-    gene_factory,
-    elitism_percent::Real
+    gene_factory;
+    elitism_percent::Int = 0
+)
+
+   Attention: mutation and crossover must not modify the current population!
+"""
+function new_population(
+    current_population::AbstractVector{<:Ent},
+    selection::TournamentSelection,
+    fitness_f::Function,
+    crossover::GACrossover,
+    mutation::GAMutation,
+    gene_factory;
+    crossover_probability::Float64 = 0.7,
+    elitism_percent::Int = 0
 )
     isempty(current_population) &&
         throw(ArgumentError("current_population must not be empty"))
+
     0 <= elitism_percent <= 100 ||
         throw(ArgumentError("elitism_percent must be in [0, 100]"))
 
-    new_population = Vector{Ent}(undef, length(current_population))
+    # All fitness values assigned during population generation
+    # so we can safely sort by fitness without recomputing it
+    sort!(current_population; lt = (a, b) -> a.fitness > b.fitness)
 
-    # step 1: handle elitism (keep the best percentage)
-    elite_count = ceil(Int, length(current_population) * (elitism_percent / 100))
-    elite_count = min(elite_count, length(current_population))
+    # Determine number of elites
+    elite_count = ceil(Int,
+        length(current_population) * elitism_percent / 100
+    )
 
-    if elite_count > 0
-        sorted_population = sort(
-            collect(current_population);
-            lt = (a, b) -> compare_fitness(
-                compute_fitness(a, fitness),
-                compute_fitness(b, fitness),
-            ),
-        )
-        new_population[1:elite_count] = sorted_population[1:elite_count]
+    # Allocate next generation
+    new_population = similar(current_population)
+
+    # Preserve elites
+    for i in 1:elite_count
+        new_population[i] = current_population[i]
     end
 
-    # step 2: fill the rest of the new population
-    for i in (elite_count + 1):length(new_population)
-        parent1 = select_parent(selection, current_population, fitness)
-        parent2 = select_parent(selection, current_population, fitness)
-        child = apply_crossover(crossover, parent1, parent2)
+    # Generate offspring
+    for i in (elite_count + 1):length(current_population)
+        if rand() > crossover_probability
+            child = current_population[i]
+        else
+            parent1 = select_parent(selection, current_population)
+            parent2 = select_parent(selection, current_population)
+            child = apply_crossover(crossover, parent1, parent2)
+        end
         child = apply_mutation(mutation, child, gene_factory)
+
         new_population[i] = child
     end
+    # Evaluate fitness 
+    # fitness is calculated only once in the Ent history
+    foreach(ent -> compute_fitness!(ent, fitness_f), new_population)
+    # print for debbuging all fitnesses
+    # println([ent.fitness for ent in new_population])
+
     return new_population
 end
 

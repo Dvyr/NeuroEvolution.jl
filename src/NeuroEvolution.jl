@@ -30,7 +30,14 @@ export Neuron,
     TournamentSelection,
     select_parent,
     mutate_uint8!,
-    crossover_uint8
+    crossover_uint8,
+    GALog,
+    terminate,
+    log_generation,
+    OnePointCrossover,
+    RandomPointCrossover,
+    MutationOperation,
+    new_population
 
     
 end

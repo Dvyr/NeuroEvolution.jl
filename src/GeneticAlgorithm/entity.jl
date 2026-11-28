@@ -62,6 +62,9 @@ function generate_genome(factory::GenomeFactory)
     return rand(factory.alphabet, factory.length)
 end
 
+function generate_mutation(factory::GenomeFactory)
+    return rand(factory.alphabet)
+end
 """
     generate_ent(factory::GenomeFactory)
 

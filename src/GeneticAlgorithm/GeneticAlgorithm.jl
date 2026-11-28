@@ -18,20 +18,24 @@ export Ent,
     TournamentSelection,
     select_parent,
     mutate_uint8!,
-    crossover_uint8
+    crossover_uint8,
+    GALog,
+    terminate,
+    log_generation,
+    OnePointCrossover,
+    RandomPointCrossover,
+    MutationOperation,
+    new_population
 
     #= ,
     build_new_population,
     GACrossover,
     GAMutation,
-    OnePointCrossover,
-    RandomPointCrossover,
-    MutationOperation,
+    
     apply_crossover,
     apply_mutation,
     mutate,
-    mutate!,
-    GALog,
+    mutate!
     evolve =#
 
 end

@@ -57,6 +57,17 @@ function apply_crossover(c::OnePointCrossover, parent1::Ent, parent2::Ent)::Ent
     return Ent(child_genome)
 end
 
+struct MutationOperation <: GAMutation
+    mutation_rate::Float64
+
+    function MutationOperation(mutation_rate::Float64)
+        0.0 <= mutation_rate <= 1.0 ||
+            throw(ArgumentError("mutation_rate must be between 0 and 1"))
+        new(mutation_rate)
+    end
+end
+
+
 function _call_gene_factory(gene_factory, i::Int, ent::Ent)
     if applicable(gene_factory, i, ent)
         return gene_factory(i, ent)
@@ -69,29 +80,25 @@ function _call_gene_factory(gene_factory, i::Int, ent::Ent)
     end
 end
 
-function mutate(op::T, ent::Ent, gene_factory) where T <: GAMutation
+function mutate(ent::Ent, op::T, gene_factory) where T <: GAMutation
     new_ent = Ent(copy(ent.genome))
-    mutate!(op, new_ent, gene_factory)
+    for i in eachindex(ent.genome)
+        if rand() < op.mutation_rate
+            new_ent.genome[i] = generate_mutation(gene_factory)
+        end
+    end
+    new_ent.fitness = NaN
     return new_ent
 end
 
-struct MutationOperation <: GAMutation
-    mutation_rate::Float64
-
-    function MutationOperation(mutation_rate::Float64)
-        0.0 <= mutation_rate <= 1.0 ||
-            throw(ArgumentError("mutation_rate must be between 0 and 1"))
-        new(mutation_rate)
-    end
-end
-
-function mutate!(op::MutationOperation, ent::Ent, gene_factory)
+#= function mutate!(ent::Ent, op::MutationOperation, gene_factory)
     for i in eachindex(ent.genome)
         if rand() < op.mutation_rate
-            ent.genome[i] = _call_gene_factory(gene_factory, i, ent)
+            ent.genome[i] = generate_mutation(gene_factory)
         end
+        ent.fitness = NaN
     end
-end
+end =#
 
 # UInt8 version of population type for efficiency 
 """
@@ -133,6 +140,6 @@ function crossover_uint8(
 end
 
 function apply_mutation(op::MutationOperation, ent::Ent, gene_factory)::Ent
-    return mutate(op, ent, gene_factory)
+    return mutate(ent, op, gene_factory)
 end
 
