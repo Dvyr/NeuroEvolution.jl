@@ -25,7 +25,8 @@ export Ent,
     OnePointCrossover,
     RandomPointCrossover,
     MutationOperation,
-    new_population
+    generate_new_population,
+    evolve
 
     #= ,
     build_new_population,

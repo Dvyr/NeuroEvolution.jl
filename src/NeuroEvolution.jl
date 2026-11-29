@@ -37,7 +37,8 @@ export Neuron,
     OnePointCrossover,
     RandomPointCrossover,
     MutationOperation,
-    new_population
+    generate_new_population,
+    evolve
 
     
 end

@@ -1,6 +1,6 @@
 ## Evolution of the population using genetic algorithm operations
 
-using Statistics
+using Statistics: mean, median
 
 
 # Monitoring of evolution and termination 
@@ -51,8 +51,8 @@ end
 
 # The entry point of the evolution process
 function evolve(
-    fitness::Function,
-    gene_factory::Function,
+    fitness_f::Function,
+    gene_factory,
     gene_size::Int
     ;
     population_size::Int = 100,
@@ -66,31 +66,30 @@ function evolve(
 )
     
     logs = GALog[]
-    population = generate_population(population_size, gene_size, gene_factory)
+    population = generate_population(population_size, gene_factory, fitness_f)
     generation = 0
     while(isempty(logs) || !termination_criteria(logs))
-        new_population = build_new_population(
-                    selection, 
-                    population, 
-                    fitness, 
-                    compare_fitness, 
-                    crossover, 
-                    mutation, 
-                    gene_factory, 
-                    elitism
+        new_population = generate_new_population(
+                    population,
+                    selection,
+                    fitness_f,
+                    crossover,
+                    mutation,
+                    gene_factory;
+                    crossover_probability = 0.6
                 )
-        best = best_individual(new_population, fitness, compare_fitness)
-        worst = worst_individual(new_population, fitness, compare_fitness)
-        fitness_table = compute_fitness.(new_population, Ref(fitness))
-        average = mean(fitness_table)
-        median = median(fitness_table)
+        best_ent = best_individual(new_population, fitness_f, compare_fitness)
+        worst_ent = worst_individual(new_population, fitness_f, compare_fitness)
+        fitness_table = compute_fitness!.(new_population, Ref(fitness_f))
+        average_val = mean(fitness_table)
+        median_val = median(fitness_table)
         log = GALog(
             generation, 
-            best.fitness, 
-            worst.fitness, 
-            average, 
-            median, 
-            best
+            best_ent.fitness, 
+            worst_ent.fitness, 
+            average_val, 
+            median_val, 
+            best_ent
         )
         push!(logs, log)
         terminate_now = termination_criteria(logs)

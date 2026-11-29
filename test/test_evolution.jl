@@ -1,6 +1,6 @@
 using Test
 using Random
-using Statistics
+using Statistics: mean, median
 using NeuroEvolution
 
 Random.seed!(1234)  # Set a seed for reproducibility
@@ -30,11 +30,25 @@ Random.seed!(1234)  # Set a seed for reproducibility
     @testset "Termination criteria" begin
         logs = GALog[]
         for i in 1:9
-            push!(logs, GALog(i, i*1.0, i*0.5, i*0.75, i*0.75, nothing))
+            push!(logs, GALog(i, i*1.0, i*0.5, i*0.75, i*0.75, NaN))
         end
         term = terminate(frame=3, delta_fitness=0.1, max_generations=10)
         @test !term(logs)
-        push!(logs, GALog(10, 10.0, 5.0, 7.5, 7.5, nothing))
+        push!(logs, GALog(10, 10.0, 5.0, 7.5, 7.5, NaN))
         @test term(logs)
+    end
+
+    @testset "Following the cat example from Bergel's book" begin
+        fitness_f = x -> sum(c1 == c2 for (c1, c2) in zip(x, "CAT"))
+        selection = TournamentSelection(3)
+        gene_factory = GenomeFactory(collect('A':'Z'), 3)
+        logs = evolve(
+            fitness_f,
+            gene_factory,
+            3;
+            population_size = 100
+        )
+        # println("Best Ent: ", logs[end].best)
+        @test logs[end].best == Ent(collect("CAT"), 3.0)
     end
 end

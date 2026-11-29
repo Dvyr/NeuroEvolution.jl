@@ -100,7 +100,7 @@ end
 
    Attention: mutation and crossover must not modify the current population!
 """
-function new_population(
+function generate_new_population(
     current_population::AbstractVector{<:Ent},
     selection::TournamentSelection,
     fitness_f::Function,
@@ -166,8 +166,8 @@ function best_individual(
     best = population[1]
     for candidate in population[2:end]
         if compare_fitness(
-            compute_fitness(candidate, fitness),
-            compute_fitness(best, fitness),
+            compute_fitness!(candidate, fitness),
+            compute_fitness!(best, fitness),
         )
             best = candidate
         end
@@ -186,8 +186,8 @@ function worst_individual(
     worst = population[1]
     for candidate in population[2:end]
         if !compare_fitness(
-            compute_fitness(candidate, fitness),
-            compute_fitness(worst, fitness),
+            compute_fitness!(candidate, fitness),
+            compute_fitness!(worst, fitness),
         )
             worst = candidate
         end

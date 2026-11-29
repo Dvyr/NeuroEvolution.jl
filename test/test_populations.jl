@@ -108,7 +108,7 @@ Random.seed!(42) # for reproducibility
         current_population = generate_population(20, factory, fitness_f)
         # print for debbuging all fitnesses
         # println([ent.fitness for ent in current_population])
-        new_pop = new_population(
+        new_pop = generate_new_population(
             current_population, 
             selection, 
             fitness_f, 
